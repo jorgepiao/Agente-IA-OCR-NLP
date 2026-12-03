@@ -48,3 +48,25 @@ Registro inicial de decisiones. Añadir nuevas decisiones con fecha, contexto, d
   - Confiar en extensión o MIME declarado: no detecta contenido engañoso.
   - Sin límite de píxeles: expone a descompresión abusiva y consumo excesivo de memoria.
 - Consecuencia: los valores son ajustables; el rechazo devuelve códigos de error claros y no se procesa OCR de entradas inválidas.
+
+## ADR-007 — Procesamiento de imágenes con OpenCV
+- Estado: Aprobada.
+- Fecha: 2026-12-01.
+- Contexto: se necesita preparar imágenes para OCR de forma independiente, comparable y sin persistencia, manteniendo coherencia con la validación existente que trabaja sobre bytes.
+- Decisión:
+  - Entrada del procesador: `bytes`, igual que la entrada del validador.
+  - Decodificación con `cv2.imdecode` y `cv2.IMREAD_COLOR`.
+  - Representación de color: `numpy.ndarray` `uint8` de 3 canales en orden **BGR** (convención OpenCV); el canal alfa se descarta.
+  - Escala de grises con `cv2.COLOR_BGR2GRAY`; salida 2D `uint8`.
+  - Binarización con umbral automático de Otsu (`THRESH_BINARY | THRESH_OTSU`); salida 2D `uint8` con valores 0/255.
+  - Operaciones independientes que devuelven nuevos arreglos y no modifican la entrada.
+  - Sin OCR, sin Tesseract, sin Streamlit y sin escritura en disco.
+- Motivo:
+  - BGR es el formato nativo de OpenCV y evita conversiones adicionales.
+  - Otsu se adapta al contraste global sin fijar un umbral arbitrario.
+  - Devolver arreglos nuevos permite comparar original, gris y binario sin efectos colaterales.
+- Alternativas descartadas:
+  - Umbral fijo: sensible a iluminación y contraste.
+  - `IMREAD_UNCHANGED`: preserva alfa y profundidad, pero produce formatos de salida variables.
+  - Umbral adaptativo: útil con sombras, pero más complejo y sin evaluación que lo justifique en el MVP.
+- Consecuencia: la interfaz debe respetar el orden BGR; el alfa no se usa para OCR; Otsu puede requerir revisión si la evaluación con imágenes reales muestra problemas de iluminación.

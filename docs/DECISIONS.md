@@ -70,3 +70,27 @@ Registro inicial de decisiones. Añadir nuevas decisiones con fecha, contexto, d
   - `IMREAD_UNCHANGED`: preserva alfa y profundidad, pero produce formatos de salida variables.
   - Umbral adaptativo: útil con sombras, pero más complejo y sin evaluación que lo justifique en el MVP.
 - Consecuencia: la interfaz debe respetar el orden BGR; el alfa no se usa para OCR; Otsu puede requerir revisión si la evaluación con imágenes reales muestra problemas de iluminación.
+
+## ADR-008 — Servicio OCR con PyTesseract
+- Estado: Aprobada.
+- Fecha: 2026-12-01.
+- Contexto: se necesita un servicio desacoplado de la interfaz y del procesador que ejecute Tesseract en español, admita imágenes 2D o BGR, permita configurar idioma, parámetros y timeout, y distinga errores de configuración de errores de reconocimiento.
+- Decisión:
+  - Servicio `OcrService` en `src/services/ocr_service.py`, independiente de Streamlit y del procesador.
+  - Entrada: `numpy.ndarray` `uint8` 2D (gris o binario) o 3D BGR.
+  - Idioma predeterminado `spa`; idiomas y parámetros de Tesseract configurables mediante `OcrConfig`.
+  - Ruta opcional al ejecutable centralizada en `OcrConfig.tesseract_cmd`; si es `None`, se usa el ejecutable del `PATH`.
+  - Timeout configurable con valor inicial de 60 segundos.
+  - Comprobación explícita de disponibilidad mediante `check_availability()`; la extracción no repite la comprobación.
+  - Errores tipados con `OcrServiceError`: ejecutable ausente, idioma ausente, imagen inválida, fallo de reconocimiento y timeout.
+  - Resultado vacío se devuelve como cadena vacía, sin tratarse como error.
+  - Sin descarga de modelos, instalación automática, persistencia ni procesamiento por lotes.
+- Motivo:
+  - PyTesseract es la integración aprobada y evita invocar el ejecutable manualmente.
+  - La comprobación separada permite validar el entorno al iniciar sin coste adicional por operación.
+  - Un timeout evita bloqueos indefinidos y mantiene la aplicación receptiva.
+- Alternativas descartadas:
+  - Comprobar disponibilidad en cada extracción: coste innecesario y pruebas más acopladas.
+  - Ruta de ejecutable fija en el código: no portable.
+  - Invocar Tesseract directamente por subprocess: duplica la integración aprobada y aumenta el mantenimiento.
+- Consecuencia: cambiar `tesseract_cmd` afecta globalmente al proceso; PyTesseract no ofrece una excepción dedicada de timeout y se detecta por mensaje; la calidad OCR se medirá en T-009.

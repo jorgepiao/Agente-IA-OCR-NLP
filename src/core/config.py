@@ -23,3 +23,22 @@ class ImageLimits:
 
 
 DEFAULT_IMAGE_LIMITS = ImageLimits()
+
+
+@dataclass(frozen=True)
+class OcrConfig:
+    """Configuración del servicio OCR."""
+
+    lang: str = "spa"
+    tesseract_cmd: str | None = None
+    timeout_seconds: float = 60.0
+    tesseract_config: str = ""
+
+    def __post_init__(self) -> None:
+        if not self.lang or not self.lang.strip():
+            raise ValueError("lang debe contener al menos un idioma.")
+        if self.timeout_seconds <= 0:
+            raise ValueError("timeout_seconds debe ser mayor que cero.")
+
+
+DEFAULT_OCR_CONFIG = OcrConfig()

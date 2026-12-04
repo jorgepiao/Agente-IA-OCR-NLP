@@ -116,3 +116,23 @@ Registro inicial de decisiones. Añadir nuevas decisiones con fecha, contexto, d
   - Añadir ya un selector Original/Gris/Binario: funcionalidad no solicitada y sin evaluación que la justifique.
   - Probar la subida de archivos con `AppTest`: la versión instalada no soporta automatizar `file_uploader`.
 - Consecuencia: `app.py` depende de `ocr_pipeline`; la disponibilidad de Tesseract se cachea y requiere reiniciar la app si el entorno cambia; la interacción visual completa se verifica manualmente y la lógica del pipeline con pruebas automatizadas.
+
+## ADR-010 — Copia, limpieza y estados de la interfaz
+- Estado: Aprobada.
+- Fecha: 2026-12-04.
+- Contexto: T-008 requiere copiar el resultado, reiniciar la operación y comunicar estados y errores sin añadir dependencias ni lógica de OCR a la interfaz.
+- Decisión:
+  - El resultado se muestra con `st.code` de solo lectura, sin resaltado de lenguaje, con ajuste de líneas y altura acotada; se usa el botón nativo de copiar.
+  - El botón **Limpiar** incrementa una clave dinámica del `st.file_uploader` y elimina `ocr_result`, `ocr_source` y la clave heredada `ocr_text`.
+  - Al cambiar o quitar la imagen se descarta el resultado anterior antes de validar.
+  - La interfaz usa `st.info`, `st.success`, `st.warning` o `st.error` según corresponda; los errores tipados se muestran sin trazas.
+  - La extracción se deshabilita cuando Tesseract o `spa` no están disponibles.
+- Motivo:
+  - La copia nativa evita JavaScript, componentes personalizados y dependencias adicionales.
+  - Cambiar la clave del uploader es la forma segura de reiniciar un widget cuyo valor no debe modificarse directamente.
+  - El bloque de solo lectura evita presentar el resultado como un documento editable.
+- Alternativas descartadas:
+  - Mantener `st.text_area`: editable, pero sin botón nativo de copiar.
+  - Añadir un botón de copia con JavaScript o un componente externo: más complejidad, dependencia de frontend y superficie de mantenimiento.
+  - Limpiar con `st.session_state.clear()`: alcance excesivo y posible conflicto con el estado de widgets.
+- Consecuencia: el resultado no se puede editar en la app; la copia se apoya en Streamlit; `AppTest` no automatiza `file_uploader` ni el botón nativo de copiar, por lo que el flujo se prueba con un harness y la copia se verifica manualmente.

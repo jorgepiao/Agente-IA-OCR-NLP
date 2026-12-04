@@ -12,13 +12,14 @@ El flujo principal del MVP está implementado y probado:
 - Validación del contenido real del archivo.
 - Vista previa de la imagen aceptada.
 - Extracción de texto con Tesseract en español (`spa`).
-- Visualización del texto reconocido en un área seleccionable.
-- Mensajes de error comprensibles.
+- Visualización del texto reconocido en un bloque de solo lectura.
+- Copia del texto con el botón nativo del bloque de resultado.
+- Botón **Limpiar** para reiniciar la operación.
+- Mensajes de estado y error comprensibles.
 - Limpieza automática del resultado al cambiar o quitar la imagen.
 
 Pendiente para completar el MVP:
 
-- Botones explícitos de copiar y limpiar.
 - Evaluación formal de calidad OCR con CER/WER.
 - Revisión final de documentación y estabilización.
 
@@ -115,8 +116,8 @@ Para detener la aplicación, pulsa `Ctrl+C` en la terminal.
 2. Revisa la vista previa y los datos del archivo.
 3. Pulsa **Extraer texto**.
 4. Espera a que termine el reconocimiento.
-5. Selecciona y copia el texto desde el área de resultado.
-6. Carga otra imagen o quita la actual para reiniciar la operación.
+5. Usa el botón de copiar de la esquina superior derecha del bloque de resultado.
+6. Pulsa **Limpiar** o carga otra imagen para reiniciar la operación.
 
 La aplicación procesa una sola imagen por operación.
 
@@ -154,7 +155,9 @@ Ejecutar la suite completa:
 & ".venv\Scripts\python.exe" -m pytest -q
 ```
 
-Estado actual: **49 pruebas superadas**. Incluye pruebas unitarias del validador, procesador, servicio OCR y pipeline, además de una prueba de integración con Tesseract cuando el motor y `spa` están disponibles.
+Estado actual: **56 pruebas superadas**. Incluye pruebas unitarias del validador, procesador, servicio OCR y pipeline, pruebas de la interfaz Streamlit con `AppTest` y una prueba de integración con Tesseract cuando el motor y `spa` están disponibles.
+
+`pytest.ini` desactiva el plugin de anyio, no usado por el proyecto, para evitar un bloqueo de recolección observado en Windows.
 
 Comprobar dependencias:
 
@@ -182,6 +185,7 @@ Fuera del alcance actual:
 - Base de datos, cuentas o autenticación.
 - APIs OCR externas.
 - Entrenamiento de modelos propios.
+- Edición o corrección del texto reconocido dentro de la aplicación; el resultado es de solo lectura.
 - Selección de preprocesamiento (original, gris o binario).
 
 La calidad del OCR depende de la nitidez, el contraste, la iluminación y la orientación de la imagen. Esta versión no corrige perspectiva ni rotación automáticamente.
@@ -191,7 +195,7 @@ La calidad del OCR depende de la nitidez, el contraste, la iluminación y la ori
 - Las imágenes se procesan localmente.
 - No se envían documentos a servicios externos.
 - No se guardan imágenes ni resultados de forma permanente.
-- El resultado permanece en la sesión de Streamlit hasta que se cambia o elimina la imagen.
+- El resultado permanece en la sesión de Streamlit hasta que se limpia, cambia o elimina la imagen.
 
 ## Documentación
 

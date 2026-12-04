@@ -8,15 +8,17 @@ Aplicación monolítica modular de ejecución local. Streamlit sirve como interf
 - `src/validators/image_validator.py`: validación de formato, contenido, tamaño y dimensiones.
 - `src/processors/image_processor.py`: lectura y preprocesamiento opcional con Pillow/OpenCV.
 - `src/services/ocr_service.py`: encapsula PyTesseract y configuración del motor.
+- `src/services/ocr_pipeline.py`: compone validación, decodificación y OCR sin depender de Streamlit.
 - `src/core/config.py`: configuración y límites centralizados.
 - `src/utils/`: utilidades pequeñas reutilizables.
 
 ## 3. Flujo
-Streamlit uploader → validación → vista previa → acción OCR → preprocesamiento básico opcional → Tesseract (`lang='spa'`) → resultado de texto → interfaz.
+Streamlit uploader → validación → vista previa → acción OCR → `run_ocr_pipeline` (validación → decodificación BGR → OCR) → resultado de texto → interfaz. El preprocesamiento opcional con escala de grises o binarización queda disponible en el procesador, pero no se activa por defecto en T-007.
 
 ## 4. Principios de diseño
 - La interfaz no contiene lógica de OCR.
-- El servicio OCR no depende de Streamlit.
+- La composición validar → decodificar → OCR vive en `ocr_pipeline` y se prueba sin Streamlit.
+- El servicio OCR no depende de Streamlit ni del pipeline.
 - Validación y procesamiento se prueban de forma independiente.
 - Las funciones de procesamiento reciben objetos/bytes de imagen y devuelven resultados explícitos.
 - Errores de configuración (ejecutable o idioma ausente) se distinguen de errores de archivo.

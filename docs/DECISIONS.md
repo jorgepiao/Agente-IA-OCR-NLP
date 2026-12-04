@@ -94,3 +94,25 @@ Registro inicial de decisiones. Añadir nuevas decisiones con fecha, contexto, d
   - Ruta de ejecutable fija en el código: no portable.
   - Invocar Tesseract directamente por subprocess: duplica la integración aprobada y aumenta el mantenimiento.
 - Consecuencia: cambiar `tesseract_cmd` afecta globalmente al proceso; PyTesseract no ofrece una excepción dedicada de timeout y se detecta por mensaje; la calidad OCR se medirá en T-009.
+
+## ADR-009 — Interfaz Streamlit y pipeline de OCR
+- Estado: Aprobada.
+- Fecha: 2026-12-03.
+- Contexto: la interfaz debe integrar validador, procesador y servicio OCR sin duplicar lógica, manteniendo la UI separada de la composición y permitiendo probar el flujo sin Tesseract ni Streamlit.
+- Decisión:
+  - `app.py` contiene únicamente la interfaz Streamlit y el manejo de estado de la sesión.
+  - `src/services/ocr_pipeline.py` expone `run_ocr_pipeline(data, filename, *, service, limits)` y devuelve `OcrPipelineResult(text, image_info)`.
+  - El pipeline ejecuta `validate_image` → `decode_image` → `service.extract_text` y recibe el servicio por inyección.
+  - La interfaz comprueba Tesseract/`spa` con `@st.cache_data` y reutiliza `OcrService` con `@st.cache_resource`.
+  - En T-007 se envía al OCR la imagen original decodificada en BGR; no se añade selector de preprocesamiento.
+  - `st.session_state` se usa solo para conservar el último resultado y detectar el cambio de archivo.
+  - Los errores tipados se capturan en la UI y se muestran como mensajes comprensibles, sin trazas.
+- Motivo:
+  - Extraer la composición permite pruebas unitarias con un servicio OCR simulado y sin dependencia de la interfaz.
+  - La inyección del servicio evita crear conexiones globales y facilita futuras variantes de OCR.
+  - La caché evita repetir comprobaciones de entorno en cada rerun de Streamlit.
+- Alternativas descartadas:
+  - Componer validación, decodificación y OCR directamente en `app.py`: menor separación y pruebas más acopladas a Streamlit.
+  - Añadir ya un selector Original/Gris/Binario: funcionalidad no solicitada y sin evaluación que la justifique.
+  - Probar la subida de archivos con `AppTest`: la versión instalada no soporta automatizar `file_uploader`.
+- Consecuencia: `app.py` depende de `ocr_pipeline`; la disponibilidad de Tesseract se cachea y requiere reiniciar la app si el entorno cambia; la interacción visual completa se verifica manualmente y la lógica del pipeline con pruebas automatizadas.
